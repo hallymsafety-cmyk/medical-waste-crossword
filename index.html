@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>감(減)탄 캠페인 크로스워드</title>
+<style>
+  *{box-sizing:border-box}
+  :root{--green:#087d22;--deep:#055c1a;--bg:#0a7c26;--pink:#e00073;--light:#f4fff6;--text:#172033;}
+  html,body{margin:0;min-height:100%;font-family:'Pretendard','Noto Sans KR',Arial,sans-serif;color:var(--text);background:linear-gradient(160deg,#087d22,#13a041)}
+  .screen{display:none;min-height:100vh} .screen.active{display:flex}
+  #startScreen{align-items:center;justify-content:center;padding:24px}
+  .hero-card{width:min(650px,94vw);background:white;border-radius:30px;padding:42px 28px;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.28);position:relative;overflow:hidden}
+  .hero-card:before{content:"";position:absolute;right:-70px;top:-70px;width:230px;height:230px;border-radius:50%;background:#e6ffe9}
+  .hero-card>*{position:relative;z-index:1}
+  .badge{display:inline-block;background:#e8f7eb;color:var(--deep);border:1px solid #bde6c5;padding:8px 14px;border-radius:999px;font-weight:900;margin-bottom:14px}
+  h1{margin:8px 0 12px;font-size:clamp(30px,6vw,50px);line-height:1.15;color:var(--green);letter-spacing:-1px}
+  .subtitle{font-size:clamp(18px,4vw,25px);font-weight:900;line-height:1.45;margin:16px 0;color:#263238}
+  .mini{color:#64748b;font-weight:800}
+  button{font-family:inherit}
+  .start-btn,.main-btn{border:0;border-radius:18px;background:var(--green);color:white;font-weight:1000;font-size:19px;padding:16px 28px;cursor:pointer;box-shadow:0 10px 24px rgba(0,95,28,.25);transition:.18s}
+  .start-btn:hover,.main-btn:hover{transform:translateY(-2px);background:var(--deep)}
+  #gameScreen{display:none;align-items:stretch} #gameScreen.active{display:block}
+  .wrap{width:min(1180px,96vw);margin:0 auto;padding:22px 0 42px}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 16px;color:#fff}
+  .topbar h2{margin:0;font-size:clamp(22px,4vw,34px)}
+  .panel{background:#fff;border-radius:24px;padding:16px;box-shadow:0 16px 50px rgba(0,0,0,.18)}
+  .layout{display:grid;grid-template-columns:minmax(320px,600px) 1fr;gap:16px;align-items:start}
+  .grid-wrap{overflow:auto;padding:10px;background:#f7f7f7;border-radius:18px;border:1px solid #d8d8d8}
+  .crossword{display:grid;grid-template-columns:repeat(15,36px);grid-template-rows:repeat(15,36px);justify-content:center;min-width:540px}
+  .cell{width:36px;height:36px;border:1px solid #828282;background:#e9e9e9;position:relative;display:flex;align-items:center;justify-content:center;font-weight:1000;font-size:21px;color:#111}
+  .cell.white{background:#fff} .cell.fill{background:#fff} .cell.highlight{background:#fff3b8!important} .cell.correct{background:#dcfce7!important} .cell.wrong{background:#ffe4e6!important}
+  .num{position:absolute;left:2px;top:0;font-size:10px;font-weight:1000;color:#111;line-height:1}
+  .letter{display:block;line-height:1;z-index:1}.cell.conflict{background:#ffe4e6!important;color:#b91c1c}
+  .clues{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .clue-box{background:#f8fafc;border:1px solid #e5e7eb;border-radius:18px;padding:13px}
+  .clue-box h3{margin:0 0 10px;color:var(--green);font-size:20px}
+  .answer-row{display:grid;grid-template-columns:38px 1fr;gap:8px;align-items:start;padding:8px 0;border-bottom:1px dashed #d5dde8}
+  .answer-row:last-child{border-bottom:0}
+  .no{font-weight:1000;color:var(--green);padding-top:10px}
+  .hint{font-size:13.5px;line-height:1.35;margin-bottom:6px;color:#334155}
+  .ans-input{width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:10px 11px;font-size:16px;font-weight:800;background:white}
+  .ans-input:focus{outline:none;border-color:#087d22;box-shadow:0 0 0 3px rgba(8,125,34,.13)}
+  .form{max-width:660px;margin:16px auto 0;background:#fff;border-radius:24px;padding:16px;box-shadow:0 16px 50px rgba(0,0,0,.16)}
+  .form h3{margin:0 0 8px;color:var(--green)}
+  .form label{display:block;font-weight:900;margin:12px 0 6px}
+  .form input,.form select{width:100%;padding:14px 15px;border:1px solid #cbd5e1;border-radius:14px;font-size:16px;background:white}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+  .secondary{border:1px solid #cbd5e1;background:white;color:#334155;border-radius:14px;padding:12px 16px;font-weight:900;cursor:pointer}
+  .result{margin-top:12px;text-align:center;font-weight:1000}
+  .score{font-size:42px;color:var(--green);margin:4px 0} .ok{color:#087d22} .bad{color:#b91c1c}
+  .confetti{position:fixed;width:10px;height:16px;top:-20px;animation:fall 2.2s linear forwards;z-index:9999}@keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:.2}}
+  @media(max-width:900px){.layout{grid-template-columns:1fr}.clues{grid-template-columns:1fr}.crossword{grid-template-columns:repeat(15,28px);grid-template-rows:repeat(15,28px);min-width:420px}.cell{width:28px;height:28px;font-size:17px}.num{font-size:8px}.panel{padding:12px}.answer-row{grid-template-columns:34px 1fr}}
+</style>
+</head>
+<body>
+<section id="startScreen" class="screen active">
+  <div class="hero-card">
+    <span class="badge">2026 한림대학교한강성심병원</span>
+    <h1>감(減)탄 캠페인<br>크로스워드 챌린지</h1>
+    <div class="subtitle">의료폐기물 분리배출<br>핵심 단어를 완성해보세요!</div>
+    <p class="mini">가로 14문항 · 세로 12문항 · 총 100점</p>
+    <button class="start-btn" onclick="showGame()">START ▶</button>
+  </div>
+</section>
+<section id="gameScreen" class="screen">
+  <div class="wrap">
+    <div class="topbar"><h2>🧩 감(減)탄 캠페인 크로스워드</h2><div>26문항 · 100점 만점</div></div>
+    <div class="layout">
+      <div class="panel"><div class="grid-wrap"><div id="grid" class="crossword"></div></div><p class="mini">※ 한글 입력 편의를 위해 아래 힌트별 입력칸에 정답을 입력하면 퍼즐판에 자동 반영됩니다.</p></div>
+      <div class="panel"><div class="clues"><div class="clue-box"><h3>가로문제</h3><div id="acrossInputs"></div></div><div class="clue-box"><h3>세로문제</h3><div id="downInputs"></div></div></div></div>
+    </div>
+    <div class="form">
+      <h3>결과 제출</h3>
+      <label for="department">부서</label><select id="department"><option value="">부서를 선택하세요</option></select>
+      <label for="name">이름</label><input id="name" type="text" placeholder="이름을 입력하세요" autocomplete="name" />
+      <label for="hiddenAnswer">히든문제 답</label><input id="hiddenAnswer" type="text" placeholder="세로④+가로⑧+가로⑦ 조합문구" />
+      <div class="actions"><button class="main-btn" id="submitBtn" onclick="gradeAndSubmit()">제출하기</button><button class="secondary" onclick="resetAll()">다시 입력</button></div>
+      <div id="result" class="result"></div>
+    </div>
+  </div>
+</section>
+<script>
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyFYk9Ig8HGmqPpJVzrQINFU895IkGiRz-D--epJ_ablx3sKIWmRqbJLtcJDDKxWwPG/exec"; // Apps Script 웹앱 URL
+const entries = [{"id": "A1", "dir": "across", "no": 1, "r": 3, "c": 1, "answer": "폐기물배출자", "clue": "의료폐기물을 발생시켜 배출하는 사람 또는 기관"}, {"id": "A2", "dir": "across", "no": 2, "r": 2, "c": 6, "answer": "환경의식개선", "clue": "「감탄캠페인」은 우리의 OOOO개선을 위한 캠페인"}, {"id": "A3", "dir": "across", "no": 3, "r": 6, "c": 4, "answer": "일반폐기물", "clue": "의료폐기물이 아닌 생활폐기물"}, {"id": "A4", "dir": "across", "no": 4, "r": 8, "c": 3, "answer": "전용용기", "clue": "의료폐기물을 안전하게 보관·배출하기 위해 사용하는 용기"}, {"id": "A5", "dir": "across", "no": 5, "r": 11, "c": 2, "answer": "지구온난화", "clue": "기후변화의 주요 원인으로 지구의 평균기온이 높아지는 현상"}, {"id": "A6", "dir": "across", "no": 6, "r": 13, "c": 1, "answer": "지출증가", "clue": "의료폐기물 발생량이 늘어나 처리 비용이 많아지는 것"}, {"id": "A7", "dir": "across", "no": 7, "r": 4, "c": 11, "answer": "감탄캠페인", "clue": "의료원에서 ESG경영실천을 위해 실시하는 캠페인"}, {"id": "A8", "dir": "across", "no": 8, "r": 7, "c": 9, "answer": "분리배출", "clue": "의료폐기물과 일반폐기물을 구분하여 버리는 행위"}, {"id": "A9", "dir": "across", "no": 9, "r": 8, "c": 8, "answer": "격리", "clue": "감염 예방을 위해 OO환자와 접촉한 것은 의료폐기물로 처리"}, {"id": "A10", "dir": "across", "no": 10, "r": 9, "c": 9, "answer": "수액백", "clue": "OOO과 수액세트 오염되지 않을 경우 일반(재활용)폐기물 처리"}, {"id": "A11", "dir": "across", "no": 11, "r": 12, "c": 11, "answer": "이에스지", "clue": "환경·사회·지배구조를 의미하는 경영 개념"}, {"id": "A12", "dir": "across", "no": 12, "r": 11, "c": 14, "answer": "장갑", "clue": "개인보호구중 손에 착용하는 것으로 환자와 비접촉 시 일반폐기물 처리 가능한 것"}, {"id": "A13", "dir": "across", "no": 13, "r": 13, "c": 6, "answer": "폐백신바이알", "clue": "백신 접종 후 발생되는 유리용기 폐기물로 의료폐기물로 처리"}, {"id": "A14", "dir": "across", "no": 14, "r": 15, "c": 8, "answer": "감염질환", "clue": "OO질환이 있는 환자의 기저귀는 의료폐기물로 처리하며, 그 외 환자의 경우 비닐로 동봉 후 일반폐기물로 처리"}, {"id": "D1", "dir": "down", "no": 1, "r": 2, "c": 2, "answer": "대기오염", "clue": "폐기물 소각 시 유해 물질이 비산되어 공기 중 OO오염 발생"}, {"id": "D2", "dir": "down", "no": 2, "r": 2, "c": 6, "answer": "환자", "clue": "OO와 직원의 감염예방을 위해 폐기물 분리배출을 시행"}, {"id": "D3", "dir": "down", "no": 3, "r": 6, "c": 4, "answer": "일회용품", "clue": "한번 사용한 후 버리는 제품"}, {"id": "D4", "dir": "down", "no": 4, "r": 2, "c": 8, "answer": "의료폐기물", "clue": "병원에서 조직, 혈액, 체액 등에 오염되어 별도로 처리해야 하는 폐기물"}, {"id": "D5", "dir": "down", "no": 5, "r": 8, "c": 6, "answer": "기후변화", "clue": "지구온난화로 인해 날씨와 기후가 달라지는 현상"}, {"id": "D6", "dir": "down", "no": 6, "r": 11, "c": 4, "answer": "온실가스", "clue": "쓰레기를 태우거나 화석연료를 사용할 때 발생하는 기체"}, {"id": "D7", "dir": "down", "no": 7, "r": 3, "c": 15, "answer": "개인보호구", "clue": "가운, 마스크, 캡, 덧신등을 아우르는 말로 환자와 접촉이 없을 경우 일반쓰레기로 배출이 가능한 것"}, {"id": "D8", "dir": "down", "no": 8, "r": 7, "c": 9, "answer": "분리수거", "clue": "재활용이 가능하도록 종류별로 구분하여 버리는 것"}, {"id": "D9", "dir": "down", "no": 9, "r": 4, "c": 12, "answer": "탄소배출", "clue": "지구온난화를 유발하는 이산화탄소를 대기 중으로 내보내는 것"}, {"id": "D10", "dir": "down", "no": 10, "r": 9, "c": 11, "answer": "백신바이알", "clue": "백신을 담아 보관하는 작은 유리용기"}, {"id": "D11", "dir": "down", "no": 11, "r": 10, "c": 14, "answer": "포장지", "clue": "OOO은 미사용 제품을 외부와 차단하기 위해 씌운 것으로 오염되지 않을 경우 일반폐기물로 처리"}, {"id": "D12", "dir": "down", "no": 12, "r": 13, "c": 10, "answer": "이물질", "clue": "환자와 관련 없는 OOO오염의 경우 일반(재활용)폐기물 처리"}];
+const departments = ["간호부", "감염관리실", "고객지원계", "관리계", "근전도실", "기관실", "내과", "린넨실", "마취통증의학과", "물리치료팀", "본관5병동", "본관6병동", "본관7병동", "본관8병동", "본관수술실", "사회사업팀", "성형외과", "소아청소년과", "수납계", "수혈관리실", "신관3병동", "심사계", "심장검사실", "약제팀", "영상의학과", "영선계", "영양팀", "원무계", "원무행정팀", "응급실", "의무기록팀", "일반내과", "재무계", "재활의학과", "적정진료지원계", "전기실", "정보관리계", "정신건강의학과", "주사실", "중앙공급실", "진단검사의학과", "진료지원팀", "차량계", "총무계", "피부재생치료실", "화상연구소", "화상외과", "화상중환자실", "화상클리닉", "미화부", "일송생명과학연구소", "남양약품", "케어캠프", "기타"];
+const ROWS=15, COLS=15;
+const cells={};
+const cellMeta={};
+function norm(s){return String(s||'').replace(/\s/g,'').trim();}
+function key(r,c){return `${r}-${c}`;}
+function entryCells(e){let arr=[]; for(let i=0;i<e.answer.length;i++) arr.push({r:e.r+(e.dir==='down'?i:0), c:e.c+(e.dir==='across'?i:0)}); return arr;}
+function showGame(){document.getElementById('startScreen').classList.remove('active');document.getElementById('gameScreen').classList.add('active');window.scrollTo(0,0);}
+function init(){
+  departments.forEach(d=>{const o=document.createElement('option');o.value=d;o.textContent=d;document.getElementById('department').appendChild(o);});
+  entries.forEach(e=>entryCells(e).forEach((p,idx)=>{const k=key(p.r,p.c); if(!cellMeta[k]) cellMeta[k]={nums:[], letter:''}; if(idx===0) cellMeta[k].nums.push(e.no);}));
+  const grid=document.getElementById('grid');
+  for(let r=1;r<=ROWS;r++){for(let c=1;c<=COLS;c++){const div=document.createElement('div');div.className='cell';div.id='cell-'+key(r,c); if(cellMeta[key(r,c)]){
+        div.classList.add('white');
+        if(cellMeta[key(r,c)].nums.length){const n=document.createElement('span');n.className='num';n.textContent=[...new Set(cellMeta[key(r,c)].nums)].join('/');div.appendChild(n);}
+        const letter=document.createElement('span');letter.className='letter';div.appendChild(letter);
+      }
+      cells[key(r,c)]=div; grid.appendChild(div);}}
+  makeInputs('across','acrossInputs'); makeInputs('down','downInputs'); updateGrid();
+}
+function makeInputs(dir, target){
+  const box=document.getElementById(target);
+  entries.filter(e=>e.dir===dir).forEach(e=>{
+    const row=document.createElement('div'); row.className='answer-row';
+    row.innerHTML=`<div class="no">${e.no}.</div><div><div class="hint">${e.clue}</div><input class="ans-input" id="input-${e.id}" data-id="${e.id}" type="text" inputmode="text" autocomplete="off" placeholder="정답 입력" /></div>`;
+    box.appendChild(row);
+    const input=row.querySelector('input');
+    input.addEventListener('focus',()=>highlight(e.id));
+    input.addEventListener('input',()=>{updateGrid(); highlight(e.id);});
+  });
+}
+function highlight(id){
+  document.querySelectorAll('.cell').forEach(c=>c.classList.remove('highlight'));
+  const e=entries.find(x=>x.id===id); if(!e) return;
+  entryCells(e).forEach(p=>cells[key(p.r,p.c)]?.classList.add('highlight'));
+}
+function clearLetters(){
+  Object.values(cells).forEach(cell=>{
+    const letter=cell.querySelector('.letter');
+    if(letter) letter.textContent='';
+    cell.classList.remove('fill','correct','wrong','conflict');
+  });
+}
+function updateGrid(){
+  clearLetters();
+  const placed={};
+  entries.forEach(e=>{
+    const val=norm(document.getElementById('input-'+e.id)?.value||'');
+    entryCells(e).forEach((p,idx)=>{
+      const ch=val[idx]||''; if(!ch) return;
+      const k=key(p.r,p.c);
+      if(!placed[k]) placed[k]=ch;
+      else if(placed[k]!==ch) placed[k]='?';
+    });
+  });
+  Object.entries(placed).forEach(([k,ch])=>{
+    const cell=cells[k]; if(!cell) return;
+    const letter=cell.querySelector('.letter'); if(letter) letter.textContent=ch;
+    cell.classList.add('fill');
+    if(ch==='?') cell.classList.add('conflict');
+  });
+}
+function markEntry(id, ok){const e=entries.find(x=>x.id===id); entryCells(e).forEach(p=>cells[key(p.r,p.c)].classList.add(ok?'correct':'wrong'));}
+function grade(){
+  updateGrid(); let correct=0; const results={}; document.querySelectorAll('.cell').forEach(c=>c.classList.remove('correct','wrong'));
+  entries.forEach(e=>{const val=norm(document.getElementById('input-'+e.id).value); const ok=val===e.answer; results[e.id]=ok?'O':'X'; if(ok) correct++; markEntry(e.id, ok); });
+  const score=Math.round((correct/entries.length)*100);
+  const hiddenOk = norm(document.getElementById('hiddenAnswer').value)==='의료폐기물분리배출감탄캠페인';
+  return {correct,score,results,hiddenOk};
+}
+function buildSubmitParams(g, dept, name){
+  const params=new URLSearchParams();
+  params.set('department',dept);
+  params.set('name',name);
+  params.set('score',g.score);
+  params.set('correctCount',g.correct);
+  params.set('hidden',document.getElementById('hiddenAnswer').value.trim());
+  for(let i=1;i<=14;i++) params.set('across'+i, g.results['A'+i]||'X');
+  for(let i=1;i<=12;i++) params.set('down'+i, g.results['D'+i]||'X');
+  params.set('_t', Date.now());
+  return params;
+}
+function gradeAndSubmit(){
+  const dept=document.getElementById('department').value.trim();
+  const name=document.getElementById('name').value.trim();
+  const msg=document.getElementById('result');
+  if(!dept){msg.innerHTML='<span class="bad">부서를 선택해 주세요.</span>';return;}
+  if(!name){msg.innerHTML='<span class="bad">이름을 입력해 주세요.</span>';return;}
+  const g=grade();
+  msg.innerHTML=`<div class="score">${g.score}점</div><div>${g.correct} / 26 정답</div>`;
+  if(g.score===100) launchConfetti();
+  if(!APPS_SCRIPT_URL){msg.innerHTML += '<div class="bad" style="margin-top:8px">현재는 자동저장 URL이 연결되지 않은 테스트 버전입니다.</div>'; return;}
+  const btn=document.getElementById('submitBtn');
+  btn.disabled=true;
+  btn.textContent='제출 중...';
+  const params=buildSubmitParams(g, dept, name);
+
+  // Google Apps Script 응답이 브라우저 보안정책 때문에 콜백되지 않는 경우가 있어
+  // hidden iframe 방식으로 저장 요청을 보냅니다. 저장은 서버에서 처리됩니다.
+  const old=document.getElementById('submitFrame'); if(old) old.remove();
+  const frame=document.createElement('iframe');
+  frame.id='submitFrame';
+  frame.name='submitFrame';
+  frame.style.display='none';
+  frame.src=APPS_SCRIPT_URL+'?'+params.toString();
+  document.body.appendChild(frame);
+
+  setTimeout(()=>{
+    btn.textContent='제출 완료';
+    msg.innerHTML += '<div class="ok" style="margin-top:8px">제출 요청이 완료되었습니다. 구글시트를 확인해 주세요.</div>';
+  }, 1500);
+}
+function resetAll(){document.querySelectorAll('.ans-input').forEach(i=>i.value='');document.getElementById('hiddenAnswer').value='';document.getElementById('result').innerHTML='';updateGrid();}
+function launchConfetti(){for(let i=0;i<80;i++){const el=document.createElement('div');el.className='confetti';el.style.left=Math.random()*100+'vw';el.style.background=`hsl(${Math.random()*360},90%,55%)`;el.style.animationDelay=(Math.random()*0.6)+'s';document.body.appendChild(el);setTimeout(()=>el.remove(),3200);}}
+init();
+</script>
+</body>
+</html>
